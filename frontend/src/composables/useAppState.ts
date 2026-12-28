@@ -11,7 +11,9 @@ export const appState = reactive({
   currentUser: null as CurrentUser | null,
   spaces: [] as SpaceItem[],
   stats: { discussions: 0, wiki: 0, tools: 0 },
-  liveMessage: "",
+  toast: null as { id: number; message: string; kind: "info" | "error" } | null,
+  /** Changes on login and logout, so that views reload what this user may see. */
+  sessionTick: 0,
   authModalTick: 0,
   composerModalTick: 0,
   composerDefaultCategoryId: null as number | null,
@@ -31,11 +33,19 @@ export async function refreshBootstrap() {
   }
 }
 
-export function announce(msg: string) {
-  appState.liveMessage = "";
-  requestAnimationFrame(() => {
-    appState.liveMessage = msg;
-  });
+let toastId = 0;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Shows a short message on screen. Screen readers read it out as well. */
+export function announce(message: string, kind: "info" | "error" = "info") {
+  toastId += 1;
+  appState.toast = { id: toastId, message, kind };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(dismissToast, kind === "error" ? 8000 : 4000);
+}
+
+export function dismissToast() {
+  appState.toast = null;
 }
 
 export function openAuthDialog() {

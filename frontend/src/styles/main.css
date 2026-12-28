@@ -471,6 +471,29 @@
     }
   }
 
+  .ys-toast {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    max-inline-size: 32rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--ys-border-strong);
+    background-color: var(--ys-surface);
+    color: var(--ys-ink);
+    font-size: var(--ys-fs-sm);
+    box-shadow: 0 12px 32px color-mix(in oklab, #06140e 20%, transparent);
+
+    &[data-kind="error"] {
+      border-color: #dc2626;
+    }
+
+    button {
+      cursor: pointer;
+      color: var(--ys-ink-muted);
+    }
+  }
+
   /* Visually hidden utility (Modern Web Guidance accessibility.md) */
   .ys-sr-only:where(:not(:focus-within, :active)) {
     position: absolute !important;

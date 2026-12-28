@@ -25,10 +25,8 @@ watch(
   () => {
     errorMsg.value = "";
     categoryId.value =
-      appState.composerDefaultCategoryId ||
-      postableSpaces.value[0]?.id ||
-      appState.spaces[0]?.id ||
-      0;
+      (postableSpaces.value.find((s) => s.id === appState.composerDefaultCategoryId) ??
+        postableSpaces.value[0])?.id ?? 0;
     open();
   }
 );
@@ -48,11 +46,13 @@ async function handlePublish() {
     });
     title.value = "";
     body.value = "";
-    await refreshBootstrap();
-    announce("主题发布成功");
+    refreshBootstrap().catch(() => {});
     close();
-    if (res.topic_id) {
-      router.push(`/t/${res.topic_id}`);
+    if (res.status === "pending") {
+      announce("主题已提交，审核通过后会显示");
+    } else {
+      announce("主题发布成功");
+      router.push(`/t/${res.post.topic_id}`);
     }
   } catch (e) {
     errorMsg.value = e instanceof Error ? e.message : "发布失败，请稍后重试";
@@ -101,7 +101,7 @@ async function handlePublish() {
           v-model.number="categoryId"
           class="w-full min-h-10 rounded-lg border border-[var(--ys-border)] bg-[var(--ys-canvas)] px-3.5 py-2 text-[0.9375rem] text-[var(--ys-ink)]"
         >
-          <option v-for="sp in appState.spaces" :key="sp.id" :value="sp.id">
+          <option v-for="sp in postableSpaces" :key="sp.id" :value="sp.id">
             {{ sp.group }} / {{ sp.name }}
           </option>
         </select>

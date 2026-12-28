@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import LoadError from "../components/LoadError.vue";
+import { appState } from "../composables/useAppState";
 import { useRouter } from "vue-router";
 import { useNativeDialog } from "../composables/useDialog";
 import { discourseApi, type ToolboxItem } from "../services/discourse";
@@ -21,6 +23,7 @@ const router = useRouter();
 const tools = ref<ToolboxItem[]>([]);
 const activeCat = ref<string>("all");
 const loading = ref(true);
+const error = ref("");
 
 const selectedTool = ref<ToolboxItem | null>(null);
 const dialogRef = ref<HTMLDialogElement | null>(null);
@@ -67,14 +70,21 @@ function onTabKeydown(idx: number, e: KeyboardEvent) {
   }
 }
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  error.value = "";
   try {
     const res = await discourseApi.toolbox();
     tools.value = res.tools;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "加载失败，请稍后重试";
   } finally {
     loading.value = false;
   }
-});
+}
+
+watch(() => appState.sessionTick, load);
+onMounted(load);
 </script>
 
 <template>
@@ -113,6 +123,8 @@ onMounted(async () => {
     <div v-if="loading" class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       <div v-for="n in 3" :key="n" class="h-48 animate-pulse rounded-2xl bg-[var(--ys-surface-soft)]" />
     </div>
+
+    <LoadError v-else-if="error" class="mt-8" :message="error" @retry="load" />
 
     <div v-else class="mt-8 space-y-8">
       <!-- Signature Deep Pine Curator's Pick -->

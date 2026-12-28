@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import LoadError from "../components/LoadError.vue";
+import { appState } from "../composables/useAppState";
 import { BRAND } from "../config/brand";
 import { discourseApi, type TopicSummary } from "../services/discourse";
 
@@ -21,12 +23,13 @@ async function loadHome() {
     featured.value = data.featured;
     topics.value = data.topics;
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "加载动态失败，请确认本地 Discourse 已运行";
+    error.value = e instanceof Error ? e.message : "加载动态失败，请稍后重试";
   } finally {
     loading.value = false;
   }
 }
 
+watch(() => appState.sessionTick, loadHome);
 onMounted(loadHome);
 </script>
 
@@ -88,17 +91,12 @@ onMounted(loadHome);
     <!-- Lower Fold: Deep Pine Featured Essay + Hairline-Divided Editorial Feed -->
     <section class="border-t border-[var(--ys-border)]">
       <div class="mx-auto max-w-[70rem] px-5 py-10 sm:px-8 sm:py-12">
-        <p
-          v-if="error"
-          role="alert"
-          class="rounded-xl border border-[var(--ys-border)] bg-[var(--ys-surface)] p-5 text-[0.9375rem] text-[var(--ys-ink-muted)]"
-        >
-          {{ error }}
-        </p>
+        <LoadError v-if="error" :message="error" @retry="loadHome" />
 
         <div
           v-else
-          class="grid items-start gap-8 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-12"
+          class="grid items-start gap-8 lg:gap-12"
+          :class="{ 'lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]': featured || loading }"
         >
           <!-- Deep Botanical Pine Featured Essay Card -->
           <RouterLink

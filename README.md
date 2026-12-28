@@ -34,6 +34,7 @@ YamikerSuper/
    ```bash
    bin/dev --only rails
    ```
+   注册、找回密码、用户主页和后台使用 Discourse 自带页面。需要测试这些页面时，请运行完整的 `bin/dev`。
 
 ### 2. 启动 Vue 3 前端壳层（端口 `5173`）
 ```bash
@@ -42,6 +43,8 @@ npm install
 npm run dev
 ```
 访问 `http://localhost:5173/`（Vite 开发代理会自动将 API、登录会话与头像请求透传至 `http://localhost:3000`）。
+
+正式构建前，请设置 `VITE_DISCOURSE_URL` 为 Discourse 站点地址（见 `frontend/.env.example`），否则注册等链接会指向前端自己的域名。
 
 ## License
 

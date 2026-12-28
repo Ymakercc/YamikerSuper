@@ -14,6 +14,7 @@ const query = ref("");
 const results = ref<SearchResultTopic[]>([]);
 const searching = ref(false);
 const hasSearched = ref(false);
+const errorMsg = ref("");
 
 watch(
   () => appState.searchModalTick,
@@ -27,11 +28,13 @@ async function runSearch() {
   if (!term) return;
   searching.value = true;
   hasSearched.value = true;
+  errorMsg.value = "";
   try {
     const res = await discourseApi.search(term);
     results.value = res.topics || [];
-  } catch {
+  } catch (e) {
     results.value = [];
+    errorMsg.value = e instanceof Error ? e.message : "搜索失败，请稍后重试";
   } finally {
     searching.value = false;
   }
@@ -99,6 +102,9 @@ function goTopic(id: number) {
           </div>
         </button>
       </div>
+      <p v-else-if="errorMsg" role="alert" class="py-8 text-center text-[0.9375rem] text-[var(--ys-ink)]">
+        {{ errorMsg }}
+      </p>
       <p
         v-else-if="hasSearched && !searching"
         class="py-8 text-center text-[0.9375rem] text-[var(--ys-ink-muted)]"
