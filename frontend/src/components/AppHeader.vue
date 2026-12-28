@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { DISCOURSE_URL } from "../config/discourse";
 import { BRAND } from "../config/brand";
 import {
   appState,
@@ -22,10 +24,34 @@ function isNavActive(to: string): boolean {
 
 async function handleLogout() {
   if (!appState.currentUser) return;
-  await discourseApi.logout(appState.currentUser.username);
-  await refreshBootstrap();
-  announce("已退出当前账号");
+  menuOpen.value = false;
+  try {
+    await discourseApi.logout(appState.currentUser.username);
+    await refreshBootstrap();
+    appState.sessionTick += 1;
+    announce("已退出当前账号");
+  } catch (e) {
+    announce(e instanceof Error ? e.message : "退出失败，请重试", "error");
+  }
 }
+
+const menuOpen = ref(false);
+const menuRef = ref<HTMLElement | null>(null);
+const menuButtonRef = ref<HTMLButtonElement | null>(null);
+
+function onDocumentClick(e: MouseEvent) {
+  if (!menuRef.value?.contains(e.target as Node)) menuOpen.value = false;
+}
+
+function onMenuEscape() {
+  if (!menuOpen.value) return;
+  menuOpen.value = false;
+  menuButtonRef.value?.focus();
+}
+
+watch(() => route.fullPath, () => (menuOpen.value = false));
+onMounted(() => document.addEventListener("click", onDocumentClick));
+onBeforeUnmount(() => document.removeEventListener("click", onDocumentClick));
 </script>
 
 <template>
@@ -34,7 +60,7 @@ async function handleLogout() {
     style="background-color: var(--ys-header-bg)"
   >
     <div
-      class="mx-auto flex min-h-[4.25rem] max-w-[70rem] items-center justify-between gap-4 px-5 sm:px-8"
+      class="mx-auto flex min-h-[4.25rem] max-w-[70rem] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8"
     >
       <!-- Brand Wordmark matching Nano Banana 3 concept -->
       <RouterLink
@@ -91,7 +117,7 @@ async function handleLogout() {
       </nav>
 
       <!-- Right utility bar: Pine pill CTA + Search + Color Scheme -->
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           v-if="!appState.currentUser"
           type="button"
@@ -104,18 +130,48 @@ async function handleLogout() {
           <button
             type="button"
             class="ys-pill-pine"
+            style="gap: 0"
+            aria-label="发布经验"
             @click="openComposerDialog()"
           >
-            发布经验
+            发布<span class="hidden sm:inline">经验</span>
           </button>
-          <button
-            type="button"
-            class="hidden min-h-9 rounded-full border border-[var(--ys-border)] px-3 text-[0.8125rem] font-medium text-[var(--ys-ink-muted)] transition-colors hover:border-[var(--ys-border-strong)] hover:text-[var(--ys-ink)] sm:inline-flex sm:items-center"
-            :title="`已登录：${appState.currentUser.name}，点击退出`"
-            @click="handleLogout"
-          >
-            {{ appState.currentUser.name }}
-          </button>
+          <div ref="menuRef" class="relative" @keydown.esc="onMenuEscape">
+            <button
+              ref="menuButtonRef"
+              type="button"
+              class="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--ys-border)] p-1 text-[0.8125rem] font-medium text-[var(--ys-ink-muted)] transition-colors hover:border-[var(--ys-border-strong)] hover:text-[var(--ys-ink)] sm:pr-3"
+              :aria-expanded="menuOpen"
+              aria-controls="ys-user-menu"
+              :aria-label="`账号菜单：${appState.currentUser.name}`"
+              @click="menuOpen = !menuOpen"
+            >
+              <img :src="appState.currentUser.avatar" alt="" class="h-7 w-7 rounded-full object-cover" />
+              <span class="hidden max-w-[8rem] truncate sm:inline">{{ appState.currentUser.name }}</span>
+            </button>
+            <div
+              v-if="menuOpen"
+              id="ys-user-menu"
+              class="absolute right-0 top-full mt-2 w-44 rounded-xl border border-[var(--ys-border)] bg-[var(--ys-surface)] p-1.5 text-[0.875rem] shadow-lg"
+            >
+              <div class="truncate px-3 py-2 text-[0.8125rem] text-[var(--ys-ink-muted)]">
+                @{{ appState.currentUser.username }}
+              </div>
+              <a
+                :href="`${DISCOURSE_URL}/u/${encodeURIComponent(appState.currentUser.username)}`"
+                class="block rounded-lg px-3 py-2 text-[var(--ys-ink)] no-underline hover:bg-[var(--ys-surface-soft)]"
+              >
+                个人主页
+              </a>
+              <button
+                type="button"
+                class="block w-full rounded-lg px-3 py-2 text-left text-[var(--ys-ink)] hover:bg-[var(--ys-surface-soft)]"
+                @click="handleLogout"
+              >
+                退出登录
+              </button>
+            </div>
+          </div>
         </template>
 
         <button

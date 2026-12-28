@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { appState, openComposerDialog } from "../composables/useAppState";
+import LoadError from "../components/LoadError.vue";
+import { announce, appState, openComposerDialog } from "../composables/useAppState";
 import {
   discourseApi,
   formatRelativeDate,
@@ -16,6 +17,12 @@ const router = useRouter();
 const topics = ref<TopicSummary[]>([]);
 const sort = ref<"latest" | "top">("latest");
 const loading = ref(true);
+const loadingMore = ref(false);
+const error = ref("");
+const total = ref(0);
+const hasMore = ref(false);
+let page = 0;
+let requestId = 0;
 
 const activeSpaceSlug = computed(() =>
   typeof route.params.space === "string" && route.params.space
@@ -37,12 +44,42 @@ const groupedSpaces = computed(() => {
 });
 
 async function loadTopics() {
+  // A slower, older request must not replace the space that was selected last.
+  const current = ++requestId;
   loading.value = true;
+  loadingMore.value = false;
+  error.value = "";
   try {
     const res = await discourseApi.feed(activeSpaceSlug.value, sort.value);
+    if (current !== requestId) return;
+    page = 0;
     topics.value = res.topics;
+    total.value = res.total;
+    hasMore.value = res.has_more;
+  } catch (e) {
+    if (current !== requestId) return;
+    error.value = e instanceof Error ? e.message : "加载讨论失败";
   } finally {
-    loading.value = false;
+    if (current === requestId) loading.value = false;
+  }
+}
+
+async function loadMore() {
+  const current = requestId;
+  loadingMore.value = true;
+  try {
+    const res = await discourseApi.feed(activeSpaceSlug.value, sort.value, page + 1);
+    if (current !== requestId) return;
+    page += 1;
+    // New posts shift the pages, so a topic can come back a second time.
+    const known = new Set(topics.value.map((t) => t.id));
+    topics.value.push(...res.topics.filter((t) => !known.has(t.id)));
+    total.value = res.total;
+    hasMore.value = res.has_more;
+  } catch (e) {
+    if (current === requestId) announce(e instanceof Error ? e.message : "加载更多失败", "error");
+  } finally {
+    if (current === requestId) loadingMore.value = false;
   }
 }
 
@@ -58,7 +95,7 @@ function onSortKeydown(e: KeyboardEvent) {
   }
 }
 
-watch([activeSpaceSlug, sort], loadTopics);
+watch([activeSpaceSlug, sort, () => appState.sessionTick], loadTopics);
 onMounted(loadTopics);
 </script>
 
@@ -158,7 +195,7 @@ onMounted(loadTopics);
           </div>
 
           <span class="ys-tabular text-[0.8125rem] text-[var(--ys-ink-muted)]">
-            {{ topics.length }} 篇主题
+            {{ total }} 篇主题
           </span>
         </div>
 
@@ -169,6 +206,8 @@ onMounted(loadTopics);
             class="h-24 animate-pulse rounded-xl bg-[var(--ys-surface-soft)]"
           />
         </div>
+
+        <LoadError v-else-if="error" :message="error" @retry="loadTopics" />
 
         <div v-else-if="topics.length">
           <RouterLink
@@ -214,6 +253,12 @@ onMounted(loadTopics);
               </div>
             </div>
           </RouterLink>
+
+          <div v-if="hasMore" class="mt-6 text-center">
+            <button type="button" class="ys-pill-outline" :disabled="loadingMore" @click="loadMore">
+              {{ loadingMore ? "加载中..." : "加载更多" }}
+            </button>
+          </div>
         </div>
 
         <div

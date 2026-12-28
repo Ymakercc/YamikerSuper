@@ -5,7 +5,8 @@ import AuthDialog from "./components/AuthDialog.vue";
 import ComposerDialog from "./components/ComposerDialog.vue";
 import SearchDialog from "./components/SearchDialog.vue";
 import { BRAND } from "./config/brand";
-import { appState, refreshBootstrap } from "./composables/useAppState";
+import { DISCOURSE_URL } from "./config/discourse";
+import { appState, dismissToast, refreshBootstrap } from "./composables/useAppState";
 
 onMounted(() => {
   refreshBootstrap().catch(() => {
@@ -20,7 +21,17 @@ onMounted(() => {
       跳至正文内容
     </a>
 
-    <div class="ys-sr-only" aria-live="polite">{{ appState.liveMessage }}</div>
+    <div class="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center" aria-live="polite">
+      <div
+        v-if="appState.toast"
+        :key="appState.toast.id"
+        class="ys-toast pointer-events-auto"
+        :data-kind="appState.toast.kind"
+      >
+        <span>{{ appState.toast.message }}</span>
+        <button type="button" aria-label="关闭提示" @click="dismissToast">✕</button>
+      </div>
+    </div>
 
     <AppHeader />
 
@@ -36,7 +47,8 @@ onMounted(() => {
         <div class="flex items-center gap-4">
           <span>{{ BRAND.footerStatus }}</span>
           <a
-            href="http://localhost:3000/admin"
+            v-if="appState.currentUser?.admin"
+            :href="`${DISCOURSE_URL}/admin`"
             target="_blank"
             rel="noopener noreferrer"
             class="underline-offset-4 hover:text-[var(--ys-emerald)] hover:underline"

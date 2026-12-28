@@ -88,6 +88,7 @@ export interface DiscoursePost {
   created_at: string;
   cooked: string;
   post_number: number;
+  topic_id: number;
   actions_summary?: Array<{ id: number; count?: number; acted?: boolean; can_act?: boolean }>;
 }
 
@@ -102,8 +103,20 @@ export interface TopicDetailResponse {
   posts_count: number;
   post_stream: {
     posts: DiscoursePost[];
+    /** Ids of every visible post in order. `posts` only holds the first page. */
+    stream: number[];
   };
 }
+
+export interface FeedResponse {
+  featured: TopicSummary | null;
+  topics: TopicSummary[];
+  total: number;
+  has_more: boolean;
+}
+
+/** Discourse holds some posts for review: they are accepted but not visible yet. */
+export type PublishResult = { status: "published"; post: DiscoursePost } | { status: "pending" };
 
 export interface SearchResultTopic {
   id: number;
@@ -140,7 +153,7 @@ async function ensureCsrfToken(): Promise<string> {
   return "";
 }
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+async function requestJson<T>(url: string, init?: RequestInit, isRetry = false): Promise<T> {
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-Requested-With": "XMLHttpRequest",
@@ -159,9 +172,16 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    // The session's token has changed since it was cached: fetch a new one and try once more.
+    if (res.status === 403 && text.includes("BAD CSRF") && !isRetry) {
+      cachedCsrfToken = "";
+      return requestJson<T>(url, init, true);
+    }
+
     let msg = `请求失败 (${res.status})`;
     try {
-      const errData = (await res.json()) as { error?: string; errors?: string[] };
+      const errData = JSON.parse(text) as { error?: string; errors?: string[] };
       if (errData.error) msg = errData.error;
       else if (errData.errors?.length) msg = errData.errors.join("；");
     } catch {
@@ -173,6 +193,15 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function publish(payload: Record<string, unknown>): Promise<PublishResult> {
+  const res = await requestJson<DiscoursePost & { action?: string }>("/posts.json", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return res.action === "enqueued" ? { status: "pending" } : { status: "published", post: res };
+}
+
 export const discourseApi = {
   async bootstrap(): Promise<BootstrapResponse> {
     const data = await requestJson<BootstrapResponse>("/yamiker/bootstrap.json");
@@ -180,8 +209,8 @@ export const discourseApi = {
     return data;
   },
 
-  async feed(space = "all", sort: "latest" | "top" = "latest"): Promise<{ featured: TopicSummary | null; topics: TopicSummary[] }> {
-    const q = new URLSearchParams({ space, sort });
+  async feed(space = "all", sort: "latest" | "top" = "latest", page = 0): Promise<FeedResponse> {
+    const q = new URLSearchParams({ space, sort, page: String(page) });
     return requestJson(`/yamiker/feed.json?${q.toString()}`);
   },
 
@@ -193,8 +222,16 @@ export const discourseApi = {
     return requestJson("/yamiker/toolbox.json");
   },
 
-  async topic(id: number | string): Promise<TopicDetailResponse> {
-    return requestJson(`/t/${id}.json`);
+  async topic(id: number): Promise<TopicDetailResponse> {
+    return requestJson(`/t/${Number(id)}.json`);
+  },
+
+  async topicPosts(topicId: number, postIds: number[]): Promise<DiscoursePost[]> {
+    const q = new URLSearchParams(postIds.map((id) => ["post_ids[]", String(id)]));
+    const res = await requestJson<Pick<TopicDetailResponse, "post_stream">>(
+      `/t/${Number(topicId)}/posts.json?${q.toString()}`
+    );
+    return res.post_stream.posts;
   },
 
   async search(term: string): Promise<SearchResponse> {
@@ -218,30 +255,29 @@ export const discourseApi = {
     cachedCsrfToken = "";
   },
 
-  async createTopic(payload: { title: string; raw: string; category: number }): Promise<{ topic_id: number }> {
-    return requestJson("/posts.json", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+  async createTopic(payload: { title: string; raw: string; category: number }): Promise<PublishResult> {
+    return publish(payload);
   },
 
-  async createReply(payload: { topic_id: number; raw: string }): Promise<DiscoursePost> {
-    return requestJson("/posts.json", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+  async createReply(payload: { topic_id: number; raw: string }): Promise<PublishResult> {
+    return publish(payload);
   },
 
-  async likePost(postId: number): Promise<void> {
-    await requestJson("/post_actions.json", {
+  async likePost(postId: number): Promise<DiscoursePost> {
+    return requestJson("/post_actions.json", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: postId, post_action_type_id: 2 }),
+      body: JSON.stringify({ id: postId, post_action_type_id: LIKE_ACTION }),
     });
   },
 };
+
+const LIKE_ACTION = 2;
+
+export function likeState(post: DiscoursePost): { count: number; acted: boolean; canAct: boolean } {
+  const like = post.actions_summary?.find((a) => a.id === LIKE_ACTION);
+  return { count: like?.count ?? 0, acted: !!like?.acted, canAct: !!like?.can_act };
+}
 
 export function resolveAvatar(template?: string | null, size = 96): string {
   if (!template) return "";

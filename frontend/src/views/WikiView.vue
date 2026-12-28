@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import LoadError from "../components/LoadError.vue";
+import { appState } from "../composables/useAppState";
 import { discourseApi, type WikiGuide } from "../services/discourse";
 
 const TRACKS = [
@@ -18,6 +20,7 @@ const TRACK_LABELS: Record<string, string> = {
 const guides = ref<WikiGuide[]>([]);
 const activeTrack = ref<string>("all");
 const loading = ref(true);
+const error = ref("");
 
 const filtered = computed(() =>
   activeTrack.value === "all"
@@ -44,14 +47,21 @@ function onTabKeydown(idx: number, e: KeyboardEvent) {
   }
 }
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  error.value = "";
   try {
     const res = await discourseApi.wiki();
     guides.value = res.guides;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "加载失败，请稍后重试";
   } finally {
     loading.value = false;
   }
-});
+}
+
+watch(() => appState.sessionTick, load);
+onMounted(load);
 </script>
 
 <template>
@@ -91,6 +101,8 @@ onMounted(async () => {
       <div class="h-44 animate-pulse rounded-2xl bg-[var(--ys-surface-soft)]" />
       <div class="h-24 animate-pulse rounded-xl bg-[var(--ys-surface-soft)]" />
     </div>
+
+    <LoadError v-else-if="error" class="mt-8" :message="error" @retry="load" />
 
     <div v-else class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
       <!-- Lead Guide in Signature Deep Pine -->

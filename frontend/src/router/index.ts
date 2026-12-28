@@ -15,7 +15,14 @@ export const router = createRouter({
     { path: "/", name: "home", component: HomeView, meta: { title: "YamikerSuper — AI 思维与工具实践社区" } },
     { path: "/community", name: "community", component: CommunityView, meta: { title: "讨论广场 | YamikerSuper" } },
     { path: "/community/:space", name: "community-space", component: CommunityView, meta: { title: "讨论广场 | YamikerSuper" } },
-    { path: "/t/:id", name: "topic", component: TopicDetailView, meta: { title: "讨论详情 | YamikerSuper" } },
+    // Discourse links come as /t/12, /t/12/3 (reply 3), /t/slug/12 and /t/slug/12/3.
+    {
+      path: "/t/:id(\\d+)/:post(\\d+)?",
+      alias: "/t/:slug/:id(\\d+)/:post(\\d+)?",
+      name: "topic",
+      component: TopicDetailView,
+      meta: { title: "讨论详情 | YamikerSuper" },
+    },
     { path: "/wiki", name: "wiki", component: WikiView, meta: { title: "结构化知识库 | YamikerSuper" } },
     { path: "/toolbox", name: "toolbox", component: ToolboxView, meta: { title: "AI 工具箱 | YamikerSuper" } },
     { path: "/about", name: "about", component: AboutView, meta: { title: "关于 Yamiker | YamikerSuper" } },

@@ -7,6 +7,7 @@ import {
 } from "../composables/useAppState";
 import { useNativeDialog } from "../composables/useDialog";
 import { discourseApi } from "../services/discourse";
+import { DISCOURSE_URL } from "../config/discourse";
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const { open, close, onClose, onPointerDown, onPointerUp } =
@@ -25,6 +26,11 @@ watch(
   }
 );
 
+function handleClose() {
+  passwordInput.value = "";
+  onClose();
+}
+
 async function submitLogin() {
   submitting.value = true;
   errorMsg.value = "";
@@ -35,6 +41,7 @@ async function submitLogin() {
       return;
     }
     await refreshBootstrap();
+    appState.sessionTick += 1;
     announce(`欢迎回来，${appState.currentUser?.name || loginInput.value}`);
     close();
   } catch (e) {
@@ -51,7 +58,7 @@ async function submitLogin() {
     class="ys-dialog"
     closedby="any"
     aria-labelledby="ys-auth-title"
-    @close="onClose"
+    @close="handleClose"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
   >
@@ -61,7 +68,7 @@ async function submitLogin() {
           登录 YamikerSuper
         </h1>
         <p class="mt-1 text-[0.8125rem] text-[var(--ys-ink-muted)]">
-          使用本地 Discourse 社区账号登录，即可发帖、回复和点赞。
+          登录后即可发帖、回复和点赞。
         </p>
       </div>
       <button
@@ -112,7 +119,13 @@ async function submitLogin() {
         {{ errorMsg }}
       </p>
 
-      <p class="text-[0.8125rem] text-[var(--ys-ink-muted)]">请输入你的社区 Discourse 账号和密码登录。</p>
+      <p class="flex flex-wrap justify-between gap-2 text-[0.8125rem] text-[var(--ys-ink-muted)]">
+        <span>
+          还没有账号？
+          <a :href="`${DISCOURSE_URL}/signup`" class="font-semibold text-[var(--ys-emerald)]">注册新账号</a>
+        </span>
+        <a :href="`${DISCOURSE_URL}/password-reset`" class="text-[var(--ys-emerald)]">忘记密码？</a>
+      </p>
 
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" class="ys-pill-outline" @click="close">取消</button>
@@ -121,9 +134,5 @@ async function submitLogin() {
         </button>
       </div>
     </form>
-
-    <div class="border-t border-[var(--ys-border)] bg-[var(--ys-surface-soft)] px-6 py-3 text-[0.8125rem] text-[var(--ys-ink-muted)]">
-      会话与鉴权直接由本地 Discourse 后端管理
-    </div>
   </dialog>
 </template>
