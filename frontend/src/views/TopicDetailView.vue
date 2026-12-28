@@ -219,7 +219,10 @@ async function removeTopic() {
   if (!topic.value) return;
   try {
     await discourseApi.deleteTopic(topic.value.id);
-    announce("主题已删除");
+    // For members, Discourse clears the text now and removes the topic from lists a day later.
+    announce(
+      appState.currentUser?.admin ? "主题已删除" : "内容已删除，标题会在大约一天后从列表移除"
+    );
     refreshBootstrap().catch(() => {});
     router.push("/community");
   } catch (e) {
