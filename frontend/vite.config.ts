@@ -13,6 +13,13 @@ const proxyPaths = [
   "/categories.json",
   "/latest.json",
   "/top.json",
+  "/topics/",
+  "/notifications",
+  "/bookmarks",
+  "/user_actions.json",
+  "/u/",
+  "/srv/pv",
+  "/letter_avatar",
   "/letter_avatar_proxy",
   "/user_avatar",
   "/uploads",
@@ -28,6 +35,10 @@ proxyConfig["^/t/.*\\.json"] = { target: DISCOURSE_TARGET, changeOrigin: true };
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  build: {
+    // Discourse already uses /assets on the same domain.
+    assetsDir: "ys-assets",
+  },
   server: {
     port: 5173,
     proxy: proxyConfig,
