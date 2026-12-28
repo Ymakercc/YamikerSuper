@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import heroEmblem from "../assets/hero-emblem.png";
 import { BRAND } from "../config/brand";
 import { appState } from "../composables/useAppState";
 </script>
@@ -46,7 +47,7 @@ import { appState } from "../composables/useAppState";
 
       <div class="flex justify-center">
         <img
-          src="/images/hero-emblem.png"
+          :src="heroEmblem"
           alt="YamikerSuper 翡翠玻璃植物几何标志物"
           class="ys-emblem-img max-w-[17rem]"
           width="325"

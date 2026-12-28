@@ -11,6 +11,7 @@ import {
   openSearchDialog,
   refreshBootstrap,
 } from "../composables/useAppState";
+import { clearDrafts } from "../composables/useDraft";
 import { useColorScheme } from "../composables/useColorScheme";
 import { discourseApi } from "../services/discourse";
 
@@ -27,6 +28,7 @@ async function handleLogout() {
   menuOpen.value = false;
   try {
     await discourseApi.logout(appState.currentUser.username);
+    clearDrafts();
     await refreshBootstrap();
     appState.sessionTick += 1;
     announce("已退出当前账号");
@@ -136,6 +138,29 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocumentClick));
           >
             发布<span class="hidden sm:inline">经验</span>
           </button>
+          <RouterLink
+            to="/inbox"
+            class="relative inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-[var(--ys-ink-muted)] transition-colors hover:bg-[var(--ys-surface-soft)] hover:text-[var(--ys-ink)]"
+            :aria-label="appState.unreadNotifications ? `通知，${appState.unreadNotifications} 条新的` : '通知'"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a2 2 0 0 0 3.4 0" />
+            </svg>
+            <span v-if="appState.unreadNotifications" class="ys-badge">
+              {{ appState.unreadNotifications > 99 ? "99+" : appState.unreadNotifications }}
+            </span>
+          </RouterLink>
           <div ref="menuRef" class="relative" @keydown.esc="onMenuEscape">
             <button
               ref="menuButtonRef"
@@ -157,15 +182,31 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocumentClick));
               <div class="truncate px-3 py-2 text-[0.8125rem] text-[var(--ys-ink-muted)]">
                 @{{ appState.currentUser.username }}
               </div>
-              <a
-                :href="`${DISCOURSE_URL}/u/${encodeURIComponent(appState.currentUser.username)}`"
-                class="block rounded-lg px-3 py-2 text-[var(--ys-ink)] no-underline hover:bg-[var(--ys-surface-soft)]"
-              >
+              <RouterLink :to="`/members/${encodeURIComponent(appState.currentUser.username)}`" class="ys-menu-item">
                 个人主页
+              </RouterLink>
+              <RouterLink
+                :to="`/members/${encodeURIComponent(appState.currentUser.username)}?tab=bookmarks`"
+                class="ys-menu-item"
+              >
+                我的收藏
+              </RouterLink>
+              <a
+                :href="`${DISCOURSE_URL}/u/${encodeURIComponent(appState.currentUser.username)}/preferences/account`"
+                class="ys-menu-item"
+              >
+                账号设置
               </a>
+              <template v-if="appState.currentUser.admin">
+                <RouterLink to="/manage/spaces" class="ys-menu-item">管理空间</RouterLink>
+                <a :href="`${DISCOURSE_URL}/review`" class="ys-menu-item">审核举报</a>
+              </template>
+              <button type="button" class="ys-menu-item sm:hidden" @click="toggle">
+                {{ scheme === "dark" ? "切换到浅色" : "切换到深色" }}
+              </button>
               <button
                 type="button"
-                class="block w-full rounded-lg px-3 py-2 text-left text-[var(--ys-ink)] hover:bg-[var(--ys-surface-soft)]"
+                class="ys-menu-item"
                 @click="handleLogout"
               >
                 退出登录
@@ -199,6 +240,7 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocumentClick));
         <button
           type="button"
           class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-[var(--ys-ink-muted)] transition-colors hover:bg-[var(--ys-surface-soft)] hover:text-[var(--ys-ink)]"
+          :class="{ 'max-sm:hidden': appState.currentUser }"
           :aria-label="scheme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
           @click="toggle"
         >

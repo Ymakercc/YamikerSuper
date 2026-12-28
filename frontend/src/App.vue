@@ -7,6 +7,9 @@ import SearchDialog from "./components/SearchDialog.vue";
 import { BRAND } from "./config/brand";
 import { DISCOURSE_URL } from "./config/discourse";
 import { appState, dismissToast, refreshBootstrap } from "./composables/useAppState";
+import { watchNotifications } from "./composables/useNotifications";
+
+watchNotifications();
 
 onMounted(() => {
   refreshBootstrap().catch(() => {

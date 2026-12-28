@@ -8,8 +8,10 @@ import AboutView from "../views/AboutView.vue";
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior() {
-    return { top: 0 };
+  scrollBehavior(to, from, saved) {
+    // Switching tabs on a page changes only the query and must not jump to the top.
+    if (to.path === from.path) return false;
+    return saved ?? { top: 0 };
   },
   routes: [
     { path: "/", name: "home", component: HomeView, meta: { title: "YamikerSuper — AI 思维与工具实践社区" } },
@@ -22,6 +24,24 @@ export const router = createRouter({
       name: "topic",
       component: TopicDetailView,
       meta: { title: "讨论详情 | YamikerSuper" },
+    },
+    {
+      path: "/members/:username",
+      name: "member",
+      component: () => import("../views/MemberView.vue"),
+      meta: { title: "成员 | YamikerSuper" },
+    },
+    {
+      path: "/inbox",
+      name: "inbox",
+      component: () => import("../views/InboxView.vue"),
+      meta: { title: "通知 | YamikerSuper" },
+    },
+    {
+      path: "/manage/spaces",
+      name: "manage-spaces",
+      component: () => import("../views/ManageSpacesView.vue"),
+      meta: { title: "管理空间 | YamikerSuper" },
     },
     { path: "/wiki", name: "wiki", component: WikiView, meta: { title: "结构化知识库 | YamikerSuper" } },
     { path: "/toolbox", name: "toolbox", component: ToolboxView, meta: { title: "AI 工具箱 | YamikerSuper" } },

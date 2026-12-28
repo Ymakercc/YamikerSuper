@@ -1,9 +1,19 @@
 @import "tailwindcss";
 
+/* Latin letters only. Chinese text uses the fonts of the operating system. License: assets/plus-jakarta-sans-OFL.txt */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("../assets/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system,
+  --font-sans: "Plus Jakarta Sans", -apple-system,
     BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    sans-serif;
+    "Noto Sans SC", sans-serif;
 }
 
 /* ==========================================================================
@@ -412,6 +422,130 @@
     overscroll-behavior: contain;
   }
 
+  .ys-label {
+    display: block;
+    font-size: var(--ys-fs-sm);
+    font-weight: 600;
+    color: var(--ys-ink);
+  }
+
+  .ys-field {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--ys-border);
+    border-radius: 0.5rem;
+    background-color: var(--ys-canvas);
+    color: var(--ys-ink);
+    font-size: var(--ys-fs-body);
+  }
+
+  .ys-form-error {
+    padding: 0.5rem 0.875rem;
+    border: 1px solid color-mix(in oklab, #dc2626 45%, transparent);
+    border-radius: 0.5rem;
+    background-color: color-mix(in oklab, #dc2626 9%, transparent);
+    font-size: var(--ys-fs-sm);
+  }
+
+  .ys-text-button {
+    min-block-size: 2rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.375rem;
+    color: var(--ys-ink-muted);
+    font-size: var(--ys-fs-sm);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--ys-emerald);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &[data-danger="true"] {
+      color: light-dark(#b91c1c, #fca5a5);
+      font-weight: 600;
+    }
+  }
+
+  .ys-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ys-ink);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ys-emerald);
+    }
+  }
+
+  .ys-menu-item {
+    display: block;
+    inline-size: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--ys-ink);
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--ys-surface-soft);
+    }
+  }
+
+  .ys-badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: -0.125rem;
+    min-inline-size: 1.0625rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background-color: #b91c1c;
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.0625rem;
+    text-align: center;
+  }
+
+  .ys-chip-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    padding-block: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    @media (width >= 64rem) {
+      display: none;
+    }
+  }
+
+  .ys-chip {
+    flex: none;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--ys-border);
+    border-radius: 999px;
+    color: var(--ys-ink-muted);
+    font-size: var(--ys-fs-sm);
+    text-decoration: none;
+
+    &[data-active="true"] {
+      border-color: transparent;
+      background-color: var(--ys-emerald-soft);
+      color: var(--ys-emerald);
+      font-weight: 600;
+    }
+  }
+
   /* Discourse Cooked Markdown Prose inside Topic Detail */
   .ys-prose {
     font-size: var(--ys-fs-body);
@@ -461,6 +595,61 @@
       background-color: var(--ys-surface-soft);
       border: 1px solid var(--ys-border);
       overflow-x: auto;
+    }
+
+    :where(img) {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    :where(img:not(.emoji, .avatar, .site-icon)) {
+      border-radius: 0.625rem;
+    }
+
+    :where(img.emoji) {
+      display: inline-block;
+      inline-size: 1.25em;
+      block-size: 1.25em;
+      vertical-align: -0.25em;
+    }
+
+    :where(img.avatar, img.site-icon) {
+      display: inline-block;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border-radius: 999px;
+    }
+
+    /* Parts that only work with Discourse's own scripts. */
+    :where(.lightbox-wrapper .meta, a.anchor, .quote-controls) {
+      display: none;
+    }
+
+    :where(table) {
+      display: block;
+      overflow-x: auto;
+      border-collapse: collapse;
+    }
+
+    :where(th, td) {
+      padding: 0.375rem 0.75rem;
+      border: 1px solid var(--ys-border);
+      text-align: start;
+    }
+
+    :where(aside.onebox) {
+      margin-block: 1rem;
+      padding: 0.875rem 1rem;
+      border: 1px solid var(--ys-border);
+      border-radius: 0.75rem;
+    }
+
+    :where(ul) {
+      list-style: disc;
+    }
+
+    :where(ol) {
+      list-style: decimal;
     }
 
     :where(blockquote) {

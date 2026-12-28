@@ -1,23 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import EmptyLibrary from "../components/EmptyLibrary.vue";
 import LoadError from "../components/LoadError.vue";
+import { labelsById, TOOL_CATEGORIES } from "../config/library";
 import { appState } from "../composables/useAppState";
 import { useRouter } from "vue-router";
 import { useNativeDialog } from "../composables/useDialog";
 import { discourseApi, type ToolboxItem } from "../services/discourse";
 
-const CATS = [
-  { id: "all", label: "全部工具" },
-  { id: "coding", label: "编程开发" },
-  { id: "research", label: "写作与科研" },
-  { id: "efficiency", label: "效率与架构" },
-] as const;
-
-const CAT_LABELS: Record<string, string> = {
-  coding: "编程开发",
-  research: "写作与科研",
-  efficiency: "效率与架构",
-};
+const CATS = [{ id: "all", label: "全部工具" }, ...TOOL_CATEGORIES] as const;
+const CAT_LABELS = labelsById(TOOL_CATEGORIES);
 
 const router = useRouter();
 const tools = ref<ToolboxItem[]>([]);
@@ -125,6 +117,8 @@ onMounted(load);
     </div>
 
     <LoadError v-else-if="error" class="mt-8" :message="error" @retry="load" />
+
+    <EmptyLibrary v-else-if="!filtered.length" class="mt-8" setting="收进 AI 工具箱" />
 
     <div v-else class="mt-8 space-y-8">
       <!-- Signature Deep Pine Curator's Pick -->

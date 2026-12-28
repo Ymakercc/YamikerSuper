@@ -2,7 +2,7 @@
 
 # name: yamiker-api
 # about: Lightweight structured JSON endpoints for the YamikerSuper Vue 3 frontend shell
-# version: 1.0.0
+# version: 1.1.0
 # authors: Yamiker
 
 enabled_site_setting :yamiker_api_enabled
@@ -12,6 +12,7 @@ module ::YamikerApi
 end
 
 require_relative "lib/yamiker_api/engine"
+require_relative "lib/yamiker_api/default_spaces"
 
 after_initialize do
   %w[

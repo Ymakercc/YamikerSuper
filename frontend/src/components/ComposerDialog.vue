@@ -2,6 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { appState, announce, refreshBootstrap } from "../composables/useAppState";
+import { useDraft } from "../composables/useDraft";
+import MarkdownEditor from "./MarkdownEditor.vue";
 import { useNativeDialog } from "../composables/useDialog";
 import { discourseApi } from "../services/discourse";
 
@@ -10,14 +12,14 @@ const dialogRef = ref<HTMLDialogElement | null>(null);
 const { open, close, onClose, onPointerDown, onPointerUp } =
   useNativeDialog(dialogRef);
 
-const title = ref("");
-const body = ref("");
+const title = useDraft(() => "new-title");
+const body = useDraft(() => "new-body");
 const categoryId = ref<number>(0);
 const submitting = ref(false);
 const errorMsg = ref("");
 
 const postableSpaces = computed(() =>
-  appState.spaces.filter((s) => s.slug !== "ys-wiki" && s.slug !== "ys-toolbox")
+  appState.spaces.filter((s) => s.can_create_topic)
 );
 
 watch(
@@ -78,7 +80,7 @@ async function handlePublish() {
           发布新经验 / 讨论
         </h1>
         <p class="mt-1 text-[0.8125rem] text-[var(--ys-ink-muted)]">
-          支持标准 Markdown，发布后直接写入 Discourse 社区数据库。
+          草稿会保存在这台设备上，直到你发布或退出登录。
         </p>
       </div>
       <button
@@ -125,19 +127,19 @@ async function handlePublish() {
 
       <div class="space-y-1.5">
         <label for="ys-post-body" class="block text-[0.8125rem] font-semibold text-[var(--ys-ink)]">
-          正文（支持 Markdown）
+          正文
         </label>
-        <textarea
+        <MarkdownEditor
           id="ys-post-body"
           v-model="body"
-          rows="7"
-          required
-          minlength="10"
+          :rows="8"
           placeholder="写下你的思考框架、实操步骤或遇到的问题..."
-          class="w-full rounded-lg border border-[var(--ys-border)] bg-[var(--ys-canvas)] px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-[var(--ys-ink)]"
         />
       </div>
 
+      <p v-if="!postableSpaces.length" class="text-[0.875rem] text-[var(--ys-ink-muted)]">
+        你还没有可以发帖的空间。
+      </p>
       <p
         v-if="errorMsg"
         role="alert"
@@ -148,7 +150,7 @@ async function handlePublish() {
 
       <div class="flex items-center justify-end gap-2 pt-1">
         <button type="button" class="ys-pill-outline" @click="close">取消</button>
-        <button type="submit" class="ys-pill-pine" :disabled="submitting">
+        <button type="submit" class="ys-pill-pine" :disabled="submitting || !categoryId">
           {{ submitting ? "发布中..." : "发布主题" }}
         </button>
       </div>
