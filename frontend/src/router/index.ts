@@ -1,0 +1,30 @@
+import { createRouter, createWebHistory } from "vue-router";
+import HomeView from "../views/HomeView.vue";
+import CommunityView from "../views/CommunityView.vue";
+import TopicDetailView from "../views/TopicDetailView.vue";
+import WikiView from "../views/WikiView.vue";
+import ToolboxView from "../views/ToolboxView.vue";
+import AboutView from "../views/AboutView.vue";
+
+export const router = createRouter({
+  history: createWebHistory(),
+  scrollBehavior() {
+    return { top: 0 };
+  },
+  routes: [
+    { path: "/", name: "home", component: HomeView, meta: { title: "YamikerSuper — AI 思维与工具实践社区" } },
+    { path: "/community", name: "community", component: CommunityView, meta: { title: "讨论广场 | YamikerSuper" } },
+    { path: "/community/:space", name: "community-space", component: CommunityView, meta: { title: "讨论广场 | YamikerSuper" } },
+    { path: "/t/:id", name: "topic", component: TopicDetailView, meta: { title: "讨论详情 | YamikerSuper" } },
+    { path: "/wiki", name: "wiki", component: WikiView, meta: { title: "结构化知识库 | YamikerSuper" } },
+    { path: "/toolbox", name: "toolbox", component: ToolboxView, meta: { title: "AI 工具箱 | YamikerSuper" } },
+    { path: "/about", name: "about", component: AboutView, meta: { title: "关于 Yamiker | YamikerSuper" } },
+    { path: "/:pathMatch(.*)*", redirect: "/" },
+  ],
+});
+
+router.afterEach((to) => {
+  if (typeof document !== "undefined" && typeof to.meta.title === "string") {
+    document.title = to.meta.title;
+  }
+});
