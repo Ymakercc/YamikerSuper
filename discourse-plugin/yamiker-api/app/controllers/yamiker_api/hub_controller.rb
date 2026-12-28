@@ -15,6 +15,9 @@ module ::YamikerApi
           .group_by(&:category_id)
           .transform_values { |rows| rows.each_with_object({}) { |r, h| h[r.name] = r.value } }
 
+      creatable_ids =
+        guardian.can_create_topic?(nil) ? Category.topic_create_allowed(guardian).pluck(:id) : []
+
       spaces =
         categories
           .map do |cat|
@@ -27,6 +30,7 @@ module ::YamikerApi
               topic_count: cat.topic_count,
               group: cf["ys_space_group"] || "讨论广场",
               order: cf["ys_space_order"].to_i,
+              can_create_topic: creatable_ids.include?(cat.id),
             }
           end
           .sort_by { |s| [s[:order], s[:id]] }
