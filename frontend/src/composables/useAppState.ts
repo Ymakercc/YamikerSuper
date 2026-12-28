@@ -11,6 +11,7 @@ export const appState = reactive({
   currentUser: null as CurrentUser | null,
   spaces: [] as SpaceItem[],
   stats: { discussions: 0, wiki: 0, tools: 0 },
+  unreadNotifications: 0,
   toast: null as { id: number; message: string; kind: "info" | "error" } | null,
   /** Changes on login and logout, so that views reload what this user may see. */
   sessionTick: 0,

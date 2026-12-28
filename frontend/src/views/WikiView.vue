@@ -1,21 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import EmptyLibrary from "../components/EmptyLibrary.vue";
 import LoadError from "../components/LoadError.vue";
+import { labelsById, WIKI_TRACKS } from "../config/library";
 import { appState } from "../composables/useAppState";
 import { discourseApi, type WikiGuide } from "../services/discourse";
 
-const TRACKS = [
-  { id: "all", label: "全部指南" },
-  { id: "mindset", label: "AI 思维入门" },
-  { id: "study", label: "学习与科研实战" },
-  { id: "dev", label: "编程与工程进阶" },
-] as const;
-
-const TRACK_LABELS: Record<string, string> = {
-  mindset: "AI 思维入门",
-  study: "学习与科研实战",
-  dev: "编程与工程进阶",
-};
+const TRACKS = [{ id: "all", label: "全部指南" }, ...WIKI_TRACKS] as const;
+const TRACK_LABELS = labelsById(WIKI_TRACKS);
 
 const guides = ref<WikiGuide[]>([]);
 const activeTrack = ref<string>("all");
@@ -103,6 +95,8 @@ onMounted(load);
     </div>
 
     <LoadError v-else-if="error" class="mt-8" :message="error" @retry="load" />
+
+    <EmptyLibrary v-else-if="!filtered.length" class="mt-8" setting="收进知识库" />
 
     <div v-else class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
       <!-- Lead Guide in Signature Deep Pine -->

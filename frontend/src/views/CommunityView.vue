@@ -123,9 +123,23 @@ onMounted(loadTopics);
       </button>
     </header>
 
-    <div class="mt-8 grid items-start gap-10 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+    <!-- Small screens: one row of spaces, so that the topics come first -->
+    <nav aria-label="社区空间" class="ys-chip-row mt-5 lg:hidden">
+      <RouterLink to="/community" class="ys-chip" :data-active="activeSpaceSlug === 'all'">全部动态</RouterLink>
+      <RouterLink
+        v-for="sp in appState.spaces"
+        :key="sp.id"
+        :to="`/community/${sp.slug}`"
+        class="ys-chip"
+        :data-active="activeSpaceSlug === sp.slug"
+      >
+        {{ sp.name }}
+      </RouterLink>
+    </nav>
+
+    <div class="mt-5 grid items-start gap-10 lg:mt-8 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <!-- Clean Unboxed Left Space Navigation -->
-      <aside aria-label="社区空间分组" class="space-y-6 lg:sticky lg:top-24">
+      <aside aria-label="社区空间分组" class="hidden space-y-6 lg:sticky lg:top-24 lg:block">
         <div>
           <button
             type="button"
@@ -233,6 +247,7 @@ onMounted(loadTopics);
                   </span>
                   <span aria-hidden="true">·</span>
                   <span class="ys-tabular">{{ formatRelativeDate(item.created_at) }}</span>
+                  <span class="ys-tabular sm:hidden">· {{ item.reply_count }} 回复</span>
                 </div>
 
                 <h2 class="ys-ledger-title text-[1.125rem] font-bold leading-snug text-[var(--ys-ink)] transition-colors">

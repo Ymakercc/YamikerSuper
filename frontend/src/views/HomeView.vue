@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import LoadError from "../components/LoadError.vue";
 import { appState } from "../composables/useAppState";
+import heroEmblem from "../assets/hero-emblem.png";
 import { BRAND } from "../config/brand";
 import { discourseApi, type TopicSummary } from "../services/discourse";
 
@@ -77,7 +78,7 @@ onMounted(loadHome);
         <!-- Extracted 3D Emerald-Glass & Brushed-Silver Botanical Sculpture -->
         <div class="flex justify-center lg:justify-end">
           <img
-            src="/images/hero-emblem.png"
+            :src="heroEmblem"
             alt="YamikerSuper 翡翠玻璃与拉丝银环植物几何标志物"
             class="ys-emblem-img"
             width="325"
