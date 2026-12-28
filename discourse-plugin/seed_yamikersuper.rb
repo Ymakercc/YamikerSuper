@@ -1,25 +1,12 @@
 # frozen_string_literal: true
 
-puts "=== Cleaning old temporary demo data & seeding YamikerSuper ==="
-
-# Clean old Superlinear demo sidebar sections & categories
-old_sidebar_titles = [
-  "公共区 · 市政厅", "公共区 · 广场", "公共区 · 会场",
-  "会员区 · 俱乐部", "会员区 · 工作室", "Academy · 课程", "公开 · 实验田"
-]
-SidebarSection.where(title: old_sidebar_titles, public: true).destroy_all
-
-old_slugs = %w[
-  start-here announcements introductions community-support
-  knowledge-bank share-projects jobs-collab open-forum watercooler
-  events-space event-replays main-community opportunities masterclass-archive
-  deep-news toolbox studio-qa course-ai-coding course-ai-builders
-  course-ai-architect course-craft course-open-free editorial-lab wishlist
-]
-Category.where(slug: old_slugs).find_each do |cat|
-  Topic.where(category_id: cat.id).find_each { |t| t.destroy! }
-  cat.destroy!
+# Demo data for local development only: it creates an admin with a shared password,
+# fictional members and made-up like counts, and overwrites site settings.
+unless Rails.env.local?
+  abort "seed_yamikersuper.rb only runs in development or test (current: #{Rails.env}). Nothing was changed."
 end
+
+puts "=== Seeding YamikerSuper demo data ==="
 
 # 1. Core Site Settings for YamikerSuper
 SiteSetting.title = "YamikerSuper"
@@ -42,7 +29,7 @@ def ensure_user(username:, name:, email:, admin: false, moderator: false, bio: "
       approved: true,
       admin: admin,
       moderator: moderator,
-      trust_level: TrustLevel[4],
+      trust_level: admin ? TrustLevel[4] : TrustLevel[1],
     )
     user.save!(validate: false)
     user.activate

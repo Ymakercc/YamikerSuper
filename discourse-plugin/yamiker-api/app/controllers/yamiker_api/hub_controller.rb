@@ -5,8 +5,7 @@ module ::YamikerApi
     requires_plugin ::YamikerApi::PLUGIN_NAME
 
     def bootstrap
-      cat_ids = CategoryCustomField.where(name: "ys_space_group").pluck(:category_id).uniq
-      categories = Category.where(id: cat_ids).to_a
+      categories = visible_spaces.to_a
       cf_by_cat =
         CategoryCustomField
           .where(category_id: categories.map(&:id))
@@ -30,9 +29,9 @@ module ::YamikerApi
           end
           .sort_by { |s| [s[:order], s[:id]] }
 
-      wiki_count = TopicCustomField.where(name: "ys_wiki_track").count
-      tool_count = TopicCustomField.where(name: "ys_tool_category").count
-      discussion_count = Topic.where(category_id: cat_ids, deleted_at: nil).count
+      wiki_count = visible_topics_with_field("ys_wiki_track").count
+      tool_count = visible_topics_with_field("ys_tool_category").count
+      discussion_count = visible_topics.where(category_id: categories.map(&:id)).count
 
       render json: {
                site_title: SiteSetting.title,
@@ -55,13 +54,11 @@ module ::YamikerApi
     end
 
     def feed
-      cat_ids = CategoryCustomField.where(name: "ys_space_group").pluck(:category_id).uniq
-      scope = Topic.where(category_id: cat_ids, deleted_at: nil, visible: true).includes(:user, :category)
-
+      spaces = visible_spaces
       if params[:space].present? && params[:space] != "all"
-        cat = Category.find_by(slug: params[:space])
-        scope = cat ? scope.where(category_id: cat.id) : scope.none
+        spaces = spaces.where(slug: params[:space].to_s)
       end
+      scope = visible_topics.where(category_id: spaces.pluck(:id)).includes(:user, :category)
 
       order_by = params[:sort] == "top" ? "like_count DESC, posts_count DESC" : "created_at DESC"
       topics = scope.order(Arel.sql(order_by)).limit(40).to_a
@@ -104,8 +101,7 @@ module ::YamikerApi
     end
 
     def wiki
-      ids = TopicCustomField.where(name: "ys_wiki_track").pluck(:topic_id).uniq
-      topics = Topic.where(id: ids, deleted_at: nil, visible: true).includes(:user, :category).to_a
+      topics = visible_topics_with_field("ys_wiki_track").includes(:user, :category).to_a
       cf_map = load_topic_cf(topics)
 
       guides =
@@ -132,8 +128,7 @@ module ::YamikerApi
     end
 
     def toolbox
-      ids = TopicCustomField.where(name: "ys_tool_category").pluck(:topic_id).uniq
-      topics = Topic.where(id: ids, deleted_at: nil, visible: true).includes(:user, :category).to_a
+      topics = visible_topics_with_field("ys_tool_category").includes(:user, :category).to_a
       cf_map = load_topic_cf(topics)
 
       tools =
@@ -161,6 +156,22 @@ module ::YamikerApi
     end
 
     private
+
+    # Every query in this controller must start from these scopes. `secured` limits
+    # results to the categories that the current user (or an anonymous visitor) may see.
+    def visible_spaces
+      Category.secured(guardian).where(
+        id: CategoryCustomField.where(name: "ys_space_group").select(:category_id),
+      )
+    end
+
+    def visible_topics
+      Topic.secured(guardian).listable_topics.visible
+    end
+
+    def visible_topics_with_field(name)
+      visible_topics.where(id: TopicCustomField.where(name: name).select(:topic_id))
+    end
 
     def load_topic_cf(topics)
       TopicCustomField

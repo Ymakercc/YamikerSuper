@@ -29,6 +29,7 @@ YamikerSuper/
    ```bash
    YAMIKER_SEED_PASSWORD="your-local-dev-password" bin/rails runner path/to/seed_yamikersuper.rb
    ```
+   > 该脚本只用于本地开发：它会创建演示管理员、虚构成员和点赞数，并改写站点设置。在正式环境（`RAILS_ENV=production`）中会直接退出，不做任何改动。
 3. 启动 Discourse 开发服务：
    ```bash
    bin/dev --only rails
